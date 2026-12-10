@@ -1,6 +1,7 @@
 package config
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -8,7 +9,7 @@ import (
 )
 
 func TestLoadConfig(t *testing.T) {
-	cfg, err := pkgconfig.Load[Config]("../../config/tenant.yaml")
+	cfg, err := pkgconfig.Load[Config]("../../../config/tenant.yaml")
 	if err != nil {
 		t.Fatalf("Load failed: %v", err)
 	}
@@ -47,34 +48,39 @@ func TestLoadConfig(t *testing.T) {
 	})
 
 	t.Run("Database", func(t *testing.T) {
-		want := DatabaseConfig{
-			Driver:          "postgres",
-			Host:            "127.0.0.1",
-			Port:            3306,
+		want := PostgresConfig{
+			Hosts: []HostConfig{
+				{
+					Host:     "127.0.0.1",
+					Port:     3306,
+					IsMaster: true,
+				},
+			},
 			User:            "postgres",
 			Password:        "123456",
 			DBName:          "openchat",
-			SSLMode:         "disable",
 			MaxOpenConns:    100,
 			MaxIdleConns:    50,
 			ConnMaxLifetime: 1 * time.Hour,
-			ConnMaxIdleTime: 30 * time.Minute,
+			ConnMaxIdleTime: 20 * time.Minute,
+			ReadTimeout:     30 * time.Second,
+			WriteTimeout:    30 * time.Second,
 		}
-		if cfg.Database != want {
-			t.Errorf("unexpected database: got %+v, want %+v", cfg.Database, want)
+		if !reflect.DeepEqual(cfg.Postgres, want) {
+			t.Errorf("unexpected database: got %+v, want %+v", cfg.Postgres, want)
 		}
 	})
 
 	t.Run("Redis", func(t *testing.T) {
 		want := RedisConfig{
-			Addr:         "127.0.0.1:6379",
+			Addrs:        []string{"127.0.0.1:6379"},
 			DB:           0,
-			PoolSize:     10,
+			PoolSize:     100,
 			DialTimeout:  5 * time.Second,
-			ReadTimeout:  3 * time.Second,
-			WriteTimeout: 3 * time.Second,
+			ReadTimeout:  10 * time.Second,
+			WriteTimeout: 10 * time.Second,
 		}
-		if cfg.Redis != want {
+		if !reflect.DeepEqual(cfg.Redis, want) {
 			t.Errorf("unexpected redis: got %+v, want %+v", cfg.Redis, want)
 		}
 	})
