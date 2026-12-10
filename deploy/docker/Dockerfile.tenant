@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+
+# 构建阶段
+FROM golang:1.27.4-alpine AS builder
+
+WORKDIR /src
+
+ENV GOPROXY=https://goproxy.cn
+
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+COPY . .
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    CGO_ENABLED=0 GOOS=linux go build -o bin/tenant-svc ./cmd/tenant
+
+# 部署阶段
+FROM alpine:latest
+
+WORKDIR /app
+
+RUN apk add --no-cache ca-certificates tzdata
+
+COPY --from=builder /src/bin/tenant-svc .
+COPY --from=builder /src/config/tenant.yaml ./config/tenant.yaml
+
+EXPOSE 9001
+
+ENTRYPOINT ["/app/tenant-svc"]
+CMD ["-config", "/app/config/tenant.yaml"]
