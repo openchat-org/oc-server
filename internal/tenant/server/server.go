@@ -68,3 +68,7 @@ func (s *Server) Run() error {
 func (s *Server) Router() *gin.Engine {
 	return s.router
 }
+
+func (s *Server) Config() *config.Config {
+	return s.cfg
+}

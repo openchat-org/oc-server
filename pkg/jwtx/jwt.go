@@ -1,4 +1,4 @@
-package jwtx_test
+package jwtx
 
 import (
 	"errors"

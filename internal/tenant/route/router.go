@@ -10,6 +10,8 @@ import (
 func RegisterRoutes(s *server.Server) {
 	v1 := s.Router().Group("v1")
 
+	RegisterAuthRoutes(s.Config(), v1)
+
 	health(v1)
 }
 
