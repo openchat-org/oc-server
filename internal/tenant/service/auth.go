@@ -5,27 +5,27 @@ import (
 
 	"github.com/openchat-org/oc-server/internal/tenant/config"
 	"github.com/openchat-org/oc-server/internal/tenant/model"
-	"github.com/openchat-org/oc-server/pkg/jwtx"
+	"github.com/openchat-org/oc-server/pkg/jwt"
 )
 
 type AuthService struct {
 	cfg                   *config.Config
-	accessTokenGenerator  *jwtx.JWT[model.AccessToken]
-	refreshTokenGenerator *jwtx.JWT[model.RefreshToken]
+	accessTokenGenerator  *jwt.JWT[model.AccessTokenPayload]
+	refreshTokenGenerator *jwt.JWT[model.RefreshTokenPayload]
 }
 
 func NewAuthService(cfg *config.Config) *AuthService {
 	return &AuthService{
 		cfg:                   cfg,
-		accessTokenGenerator:  jwtx.New[model.AccessToken]([]byte(cfg.JWT.AccessSecret), cfg.JWT.Issuer, cfg.JWT.AccessExpire),
-		refreshTokenGenerator: jwtx.New[model.RefreshToken]([]byte(cfg.JWT.RefreshSecret), cfg.JWT.Issuer, cfg.JWT.RefreshExpire),
+		accessTokenGenerator:  jwt.New[model.AccessTokenPayload]([]byte(cfg.JWT.AccessSecret), cfg.JWT.Issuer, cfg.JWT.AccessExpire),
+		refreshTokenGenerator: jwt.New[model.RefreshTokenPayload]([]byte(cfg.JWT.RefreshSecret), cfg.JWT.Issuer, cfg.JWT.RefreshExpire),
 	}
 }
 
 func (s *AuthService) Login(ctx context.Context, userID string) (string, error) {
-	return s.accessTokenGenerator.Generate(model.AccessToken{UserID: userID})
+	return s.accessTokenGenerator.Generate(model.AccessTokenPayload{UserID: userID})
 }
 
 func (s *AuthService) Refresh(ctx context.Context, userID string) (string, error) {
-	return s.refreshTokenGenerator.Generate(model.RefreshToken{UserID: userID})
+	return s.refreshTokenGenerator.Generate(model.RefreshTokenPayload{UserID: userID})
 }

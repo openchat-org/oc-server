@@ -1,9 +1,12 @@
 package model
 
-type AccessToken struct {
-	UserID string `json:"user_id"`
+type AccessTokenPayload struct {
+	UserID   string `json:"user_id"`
+	TenantID string `json:"tenant_id"`
+	Role     string `json:"role"`
 }
 
-type RefreshToken struct {
-	UserID string `json:"user_id"`
+type RefreshTokenPayload struct {
+	UserID  string `json:"user_id"`
+	TokenID string `json:"token_id"`
 }

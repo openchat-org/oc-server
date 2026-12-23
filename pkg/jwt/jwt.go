@@ -1,11 +1,12 @@
-package jwtx
+package jwt
 
 import (
 	"errors"
 	"fmt"
 	"time"
+	"uuid"
 
-	"github.com/golang-jwt/jwt/v5"
+	jwtv5 "github.com/golang-jwt/jwt/v5"
 )
 
 var (
@@ -34,7 +35,7 @@ func New[T any](secretKey []byte, issuer string, expire time.Duration) *JWT[T] {
 
 type CustomClaims[T any] struct {
 	Payload T `json:"payload"`
-	jwt.RegisteredClaims
+	jwtv5.RegisteredClaims
 }
 
 func (j *JWT[T]) Generate(payload T) (string, error) {
@@ -42,36 +43,41 @@ func (j *JWT[T]) Generate(payload T) (string, error) {
 
 	claims := CustomClaims[T]{
 		payload,
-		jwt.RegisteredClaims{
+		jwtv5.RegisteredClaims{
 			Issuer:    j.issuer,
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(j.expire)),
+			IssuedAt:  jwtv5.NewNumericDate(now),
+			ExpiresAt: jwtv5.NewNumericDate(now.Add(j.expire)),
+			ID:        uuid.New().String(),
 		},
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token := jwtv5.NewWithClaims(jwtv5.SigningMethodHS256, claims)
 	return token.SignedString(j.secretKey)
 }
 
 func (j *JWT[T]) Parse(tokenString string) (*T, error) {
-	token, err := jwt.ParseWithClaims(tokenString, &CustomClaims[T]{}, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+	if tokenString == "" {
+		return nil, ErrTokenInvalid
+	}
+
+	token, err := jwtv5.ParseWithClaims(tokenString, &CustomClaims[T]{}, func(t *jwtv5.Token) (any, error) {
+		if _, ok := t.Method.(*jwtv5.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("%w: alg=%s", ErrUnexpectedSigningMethod, t.Header["alg"])
 		}
 		return j.secretKey, nil
 	},
-		jwt.WithIssuer(j.issuer),
+		jwtv5.WithIssuer(j.issuer),
 	)
 
 	if err != nil {
 		switch {
-		case errors.Is(err, jwt.ErrTokenExpired):
+		case errors.Is(err, jwtv5.ErrTokenExpired):
 			return nil, ErrTokenExpired
-		case errors.Is(err, jwt.ErrTokenMalformed):
+		case errors.Is(err, jwtv5.ErrTokenMalformed):
 			return nil, ErrTokenMalformed
-		case errors.Is(err, jwt.ErrTokenSignatureInvalid):
+		case errors.Is(err, jwtv5.ErrTokenSignatureInvalid):
 			return nil, ErrTokenSignature
-		case errors.Is(err, jwt.ErrTokenInvalidIssuer):
+		case errors.Is(err, jwtv5.ErrTokenInvalidIssuer):
 			return nil, ErrTokenIssuer
 		default:
 			return nil, fmt.Errorf("%w: %w", ErrTokenInvalid, err)
